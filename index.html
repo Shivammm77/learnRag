@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Open Book: learn RAG by playing</title>
+  <meta name="description" content="Learn retrieval-augmented generation in seven short levels. Bring your own API key, or play offline.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M11 12l8-8M16 7l3 3M14 9l2 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5A1.5 1.5 0 014 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+    <symbol id="i-coffee" viewBox="0 0 24 24"><path d="M5 9h12v6a5 5 0 01-5 5h-2a5 5 0 01-5-5zM17 10.5h1.5a2.5 2.5 0 010 5H17M9 3v3M13 3v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z" fill="currentColor"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="Open Book, start page">
+      <svg class="brand-mark" aria-hidden="true"><use href="#i-book"/></svg>
+      <span>Open Book</span>
+    </a>
+    <div class="xp" aria-live="polite">
+      <div class="xp-bar" aria-hidden="true"><span id="xpFill"></span></div>
+      <span class="xp-text"><strong id="xpValue">0</strong> XP</span>
+    </div>
+    <div class="nav-links" id="navLinks"></div>
+    <button class="key-btn" id="keyBtn" type="button">
+      <svg aria-hidden="true"><use href="#i-key"/></svg>
+      <span id="keyBtnText">Add your key</span>
+    </button>
+  </header>
+
+  <div class="layout">
+    <nav class="map" aria-label="Levels">
+      <ol id="levelList"></ol>
+      <button class="link-btn" id="resetBtn" type="button">Start over</button>
+    </nav>
+    <main id="stage" tabindex="-1"></main>
+  </div>
+
+  <dialog id="keyDialog" aria-labelledby="keyTitle">
+    <form method="dialog" class="key-form" id="keyForm">
+      <div class="dialog-head">
+        <h2 id="keyTitle">Use your own API key</h2>
+        <button class="icon-btn" type="button" id="closeKeyBtn" aria-label="Close"><svg><use href="#i-close"/></svg></button>
+      </div>
+      <p class="muted">Your key goes straight from this browser to the service you choose. No server sits in between. Use a key with a spending limit.</p>
+
+      <fieldset class="seg" id="providerSeg">
+        <legend>Provider</legend>
+        <label><input type="radio" name="provider" value="openai" checked><span>OpenAI</span></label>
+        <label><input type="radio" name="provider" value="anthropic"><span>Anthropic</span></label>
+        <label><input type="radio" name="provider" value="gemini"><span>Gemini</span></label>
+        <label><input type="radio" name="provider" value="custom"><span>Other</span></label>
+      </fieldset>
+
+      <div class="field-group" id="customFields" hidden>
+        <label class="field">
+          <span>Service</span>
+          <select id="serviceSelect"></select>
+        </label>
+        <label class="field">
+          <span>API address</span>
+          <input id="baseUrlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://example.com/v1">
+        </label>
+        <p class="hint" id="serviceNote"></p>
+      </div>
+
+      <label class="field">
+        <span id="keyLabel">API key</span>
+        <input id="keyInput" type="password" autocomplete="off" spellcheck="false" placeholder="sk-…">
+      </label>
+      <p class="hint" id="keyLinkRow"><a id="keyLink" href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">Get a key</a></p>
+
+      <div class="row">
+        <button class="btn" type="button" id="checkKeyBtn">Check key</button>
+        <span class="status" id="keyStatus" role="status"></span>
+      </div>
+
+      <label class="field" id="modelField" hidden>
+        <span>Model for answers</span>
+        <select id="modelSelect"></select>
+      </label>
+      <div class="field-group" id="customModelFields" hidden>
+        <label class="field">
+          <span>Model for answers</span>
+          <input id="modelInput" type="text" list="modelOptions" autocomplete="off" spellcheck="false" placeholder="Type or pick a model name">
+        </label>
+        <datalist id="modelOptions"></datalist>
+        <label class="field">
+          <span>Embedding model for search (optional)</span>
+          <input id="embedInput" type="text" list="embedOptions" autocomplete="off" spellcheck="false" placeholder="Leave empty to use word counts">
+        </label>
+        <datalist id="embedOptions"></datalist>
+      </div>
+      <p class="hint" id="embedNote"></p>
+
+      <label class="check">
+        <input type="checkbox" id="rememberKey">
+        <span>Remember on this device. Leave off to forget the key when you close the tab.</span>
+      </label>
+
+      <div class="dialog-foot">
+        <button class="link-btn" type="button" id="forgetKeyBtn">Remove key</button>
+        <button class="btn btn-ink" type="button" id="saveKeyBtn" disabled>Use this key</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="js/content.js"></script>
+  <script src="js/rag.js"></script>
+  <script src="js/providers.js"></script>
+  <script src="js/documents.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
