@@ -407,6 +407,7 @@
 
   function goTo(i) {
     if (!unlocked(i)) return;
+    closeMenu();
     state.level = i;
     saveState();
     resetSession();
@@ -2000,11 +2001,45 @@
     });
   }
 
+  // ---------- Side menu (phones and tablets) ----------
+  const smallScreen = window.matchMedia('(max-width: 860px)'); // keep in step with styles.css
+
+  function setMenu(open) {
+    $('sideMenu').classList.toggle('open', open);
+    $('scrim').hidden = !open;
+    $('menuBtn').setAttribute('aria-expanded', String(open));
+    document.body.classList.toggle('menu-open', open);
+    // Keep the keyboard and screen readers inside the menu while it covers the page.
+    $('topbar').inert = open;
+    $('stage').inert = open;
+  }
+  function closeMenu() {
+    if (!$('sideMenu').classList.contains('open')) return;
+    setMenu(false);
+    $('menuBtn').focus();
+  }
+  function setupMenu() {
+    // The same buttons live in the navbar on wide screens and in the menu on small ones.
+    const place = () => {
+      setMenu(false);
+      if (smallScreen.matches) $('menuActions').append($('keyBtn'), $('navLinks'));
+      else $('topbar').append($('navLinks'), $('keyBtn'));
+    };
+    place();
+    smallScreen.addEventListener('change', place);
+    $('menuBtn').addEventListener('click', () => { hideHelp(); setMenu(true); $('menuCloseBtn').focus(); });
+    $('menuCloseBtn').addEventListener('click', closeMenu);
+    $('scrim').addEventListener('click', closeMenu);
+    $('keyBtn').addEventListener('click', closeMenu); // runs before the key dialog opens
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+  }
+
   // ---------- Boot ----------
   function boot() {
     loadState();
     if (!unlocked(state.level)) state.level = 0;
     shownXp = state.xp;
+    setupMenu();
     setupKeyDialog();
     fill($('navLinks'), outLink(C.REPO, 'star'), supportLink());
     renderKeyButton();

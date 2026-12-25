@@ -56,7 +56,7 @@ Without a key, everything still works. Search uses TF-IDF word vectors computed 
 
 Set `REPO.url` in `js/content.js` for the navbar's **Star on GitHub** button. It opens the repo, where the visitor clicks Star.
 
-Set `SUPPORT.url` at the top of `js/content.js` to your donation page (it must start with `https://`). The button then shows in the navbar and at the end of level 7. The navbar shows only the cup. On phones the star button is an icon too. While it's empty, the button stays hidden. It's a plain link, not the service's widget, so no third-party script runs next to users' API keys.
+Set `SUPPORT.url` at the top of `js/content.js` to your donation page (it must start with `https://`). The button then shows in the navbar and at the end of level 7. The navbar shows only the cup. On phones and tablets both buttons move into the side menu, with the levels, **Start over** and the key button. While it's empty, the button stays hidden. It's a plain link, not the service's widget, so no third-party script runs next to users' API keys.
 
 ## Files
 

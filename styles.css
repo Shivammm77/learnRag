@@ -72,6 +72,11 @@ svg { width: 1em; height: 1em; flex: none; }
 .key-btn.on { background: var(--ink); color: var(--on-ink); }
 .key-btn:active { transform: scale(0.97); }
 
+/* ---------- Side menu: these parts only show on small screens ---------- */
+.icon-btn.menu-btn, .menu-head { display: none; }
+.icon-btn svg { width: 20px; height: 20px; }
+.scrim { position: fixed; inset: 0; z-index: 40; background: rgba(43, 43, 41, 0.45); }
+
 /* ---------- Layout ---------- */
 .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - 62px); }
 main { padding: 40px 48px 80px; max-width: 980px; width: 100%; }
@@ -392,19 +397,6 @@ input[type="range"] { accent-color: var(--ink); width: 100%; }
 .nav-links .out-link { padding: 9px 16px; font-size: 15px; }
 .nav-links .coffee { padding: 9px; }
 .nav-links .coffee span { display: none; } /* cup only: the name shows on hover and to screen readers */
-@media (max-width: 860px) { /* icons only: the navbar has no room for the words */
-  .nav-links .out-link { padding: 9px; }
-  .nav-links .out-link span { display: none; }
-}
-@media (max-width: 480px) { /* navbar: long key labels are cut with "…" instead of pushing the page wide */
-  .xp-bar { display: none; }
-  .xp-text { white-space: nowrap; }
-  .topbar { gap: 8px; }
-  .nav-links { gap: 6px; }
-  .key-btn { min-width: 0; }
-  .key-btn span { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-}
-
 /* ---------- Dialog ---------- */
 dialog { border: 0; border-radius: var(--r-lg); padding: 0; width: min(520px, calc(100vw - 32px)); color: var(--ink); box-shadow: 0 30px 80px rgba(20, 20, 18, 0.28); }
 dialog::backdrop { background: rgba(43, 43, 41, 0.45); }
@@ -446,19 +438,25 @@ dialog[open] { animation: dialog-in 260ms var(--ease-out); }
   .layout { grid-template-columns: minmax(0, 1fr); }
   .layout > * { min-width: 0; }
   .verdict { flex-wrap: wrap; }
-  .map { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--mist); padding: 12px 16px; overflow-x: auto; }
-  .map ol { display: flex; gap: 6px; }
-  .map ol::before { display: none; }
-  .map li + li { margin-top: 0; }
-  .lvl { padding: 4px; }
-  .lvl-name { display: none; }
-  .lvl.current .lvl-name { display: block; white-space: nowrap; }
-  .link-btn#resetBtn { display: none; }
+  .map {
+    position: fixed; inset: 0 auto 0 0; z-index: 41; width: min(320px, 86vw); height: auto; align-self: stretch; padding: 16px 20px 24px;
+    display: flex; flex-direction: column; background: var(--paper); border-right: 0; box-shadow: 0 0 60px rgba(20, 20, 18, 0.24);
+    transform: translateX(-105%); visibility: hidden; transition: transform 260ms var(--ease-out), visibility 260ms;
+  }
+  .map.open { transform: none; visibility: visible; transition: transform 260ms var(--ease-out), visibility 0s; } /* visible at once, so it can take focus */
+  .map > * { flex: none; } /* on short screens scroll, don't squash */
+  .icon-btn.menu-btn { display: grid; background: none; margin-left: -8px; }
+  .menu-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 20px; }
+  .map #resetBtn { align-self: flex-start; margin-top: 18px; }
+  .menu-actions { display: grid; gap: 12px; margin-top: auto; padding-top: 20px; }
+  .menu-actions .key-btn { justify-content: center; padding: 11px 16px; min-width: 0; }
+  .menu-actions .key-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-actions .star { flex: 1; }
+  body.menu-open { overflow: hidden; }
   main { padding: 28px 18px 64px; }
   .map-wrap, .grid-2, .compare { grid-template-columns: 1fr; }
   .xp-bar { width: 70px; }
   .topbar { padding: 10px 16px; gap: 12px; }
-  .brand span { display: none; }
   .slider { grid-template-columns: 70px 1fr 48px; }
   .ask { flex-direction: column; }
   .key-form { padding: 20px; }
@@ -470,6 +468,7 @@ dialog[open] { animation: dialog-in 260ms var(--ease-out); }
   .enter > * { animation-name: fade; }
   @keyframes fade { from { opacity: 0; } }
   dialog[open] { animation-name: fade; }
+  .map { transition: none; }
   .pt { transition: background-color 150ms ease; }
   .toast { transition: opacity 200ms ease; transform: translate(-50%, 0); }
   .xp-bar span, .tok-row .track span { transition: none; }
