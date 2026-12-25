@@ -72,6 +72,10 @@ svg { width: 1em; height: 1em; flex: none; }
 .key-btn.on { background: var(--ink); color: var(--on-ink); }
 .key-btn:active { transform: scale(0.97); }
 
+/* ---------- Dropdowns and the chunk toggle: only on phones ---------- */
+.drop-btn, .btn.all-chunks { display: none; }
+@keyframes drop-in { from { opacity: 0; transform: translateY(-4px); } }
+
 /* ---------- Side menu: these parts only show on small screens ---------- */
 .icon-btn.menu-btn, .menu-head { display: none; }
 .icon-btn svg { width: 20px; height: 20px; }
@@ -296,13 +300,24 @@ input[type="range"] { accent-color: var(--ink); width: 100%; }
 .plane svg.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .plane svg.links line { stroke: var(--ink); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .pt {
-  position: absolute; left: 0; top: 0; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%;
-  border: 2px solid var(--ink); background: var(--paper); padding: 0; cursor: pointer;
-  transition: background-color 150ms ease;
+  position: absolute; left: 0; top: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%;
+  display: grid; place-items: center; border: 2px solid var(--ink); background: var(--paper); padding: 0; cursor: pointer;
+  font-size: 11px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+  transition: background-color 150ms ease, color 150ms ease;
 }
-.pt.near, .pt[aria-pressed="true"] { background: var(--ink); }
-.pt-label.left { left: auto; right: 14px; }
-.pt-label { position: absolute; left: 14px; top: -4px; font-size: 12px; white-space: nowrap; pointer-events: none; color: var(--ink); background: rgba(246, 246, 244, 0.85); padding: 0 4px; border-radius: 4px; }
+.pt::before { content: ''; position: absolute; inset: -8px; } /* bigger target for thumbs */
+.pt.near, .pt[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.pt-label {
+  position: absolute; left: 26px; top: -2px; display: none; padding: 5px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none;
+  background: var(--ink); color: var(--on-ink); font-size: 13px; font-weight: 600; line-height: 1.1;
+}
+.pt-label.left { left: auto; right: 26px; }
+.pt:focus-visible, .pt.named { z-index: 2; }
+.pt:focus-visible .pt-label, .pt.named .pt-label { display: block; }
+@media (hover: hover) {
+  .pt:hover { z-index: 3; }
+  .pt:hover .pt-label { display: block; }
+}
 .qpt { position: absolute; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 6px; background: var(--ink); transform-origin: center; pointer-events: none; }
 .qpt span { position: absolute; left: 28px; top: 0; white-space: nowrap; font-size: 13px; font-weight: 700; background: var(--ink); color: var(--on-ink); padding: 1px 8px; border-radius: 6px; }
 .qpt.left span { left: auto; right: 28px; }
@@ -358,6 +373,8 @@ input[type="range"] { accent-color: var(--ink); width: 100%; }
 .check input { width: 18px; height: 18px; accent-color: var(--ink); margin-top: 3px; flex: none; }
 
 /* ---------- Level 6 + 7: answers ---------- */
+.key-reminder { display: flex; justify-content: space-between; align-items: center; gap: 12px 20px; padding: 14px 18px; border-radius: var(--r-md); background: var(--fog); font-size: 15px; }
+.key-reminder .btn { flex: none; }
 .pipeline { display: flex; gap: 8px; flex-wrap: wrap; }
 .stage-pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 99px; border: 1.5px dashed var(--line); font-size: 14px; color: var(--graphite); transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease; }
 .stage-pill.active { border-style: solid; border-color: var(--ink); color: var(--ink); }
@@ -495,9 +512,7 @@ dialog[open] { animation: dialog-in 260ms var(--ease-out); }
   .method-row { gap: 6px; }
   .method span { padding: 9px 11px; font-size: 14px; }
   .method-info { padding: 0 6px; }
-  .method-row:has(.method-info) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; }
-  .method-row:has(.method-info)::-webkit-scrollbar { display: none; }
-  .method-row .hint, .method-info { flex: none; white-space: nowrap; }
+  .method-row + .method-row { row-gap: 0; }
   .sliders { gap: 0; }
   .slider { min-height: 40px; grid-template-columns: 62px 1fr 44px; }
   .slider input { height: 40px; }
@@ -506,15 +521,25 @@ dialog[open] { animation: dialog-in 260ms var(--ease-out); }
   details.more summary, .fold > summary { padding: 8px 0; }
   .fold { padding: 8px 16px; }
 
-  /* One row to swipe instead of a tall stack. The cut-off item shows there is more. */
-  .chips, .chunks, .guess-list { overflow-x: auto; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
-  .chips::-webkit-scrollbar, .chunks::-webkit-scrollbar, .guess-list::-webkit-scrollbar { display: none; }
-  .chips { flex-wrap: nowrap; padding-block: 3px; }
-  .chip { flex: none; max-width: 80vw; padding-inline: 12px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chunks { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 78%; scroll-snap-type: x proximity; }
-  .guess-list { grid-template-columns: none; grid-auto-flow: column; grid-template-rows: repeat(3, auto); grid-auto-columns: 78%; scroll-snap-type: x proximity; }
-  .chunk, .guess { scroll-snap-align: start; }
-  .guess { align-content: start; }
+  /* Dropdowns: the current pick, then a full-width list with nothing cut off */
+  .drop-btn {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 10px 14px;
+    border: 1.5px solid var(--ink); border-radius: var(--r-md); background: var(--paper); text-align: left; font-size: 15px; font-weight: 600; line-height: 1.35; cursor: pointer;
+  }
+  .drop-btn svg { width: 20px; height: 20px; transition: transform 200ms var(--ease-out); }
+  .dropdown.open > .drop-btn { border-radius: var(--r-md) var(--r-md) 0 0; }
+  .dropdown.open > .drop-btn svg { transform: rotate(180deg); }
+  .dropdown:not(.open) > :not(.drop-btn) { display: none; }
+  .dropdown > :not(.drop-btn) {
+    display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; padding: 6px;
+    border: 1.5px solid var(--ink); border-top: 0; border-radius: 0 0 var(--r-md) var(--r-md); background: var(--paper); box-shadow: 0 12px 28px rgba(20, 20, 18, 0.12);
+  }
+  .dropdown.open > :not(.drop-btn) { animation: drop-in 180ms var(--ease-out); }
+  .dropdown .chip, .dropdown .guess { width: 100%; padding: 11px 10px; border: 0; border-radius: 8px; text-align: left; text-decoration: none; }
+
+  .chunks { grid-template-columns: minmax(0, 1fr); }
+  .chunks:not(.all) .chunk:not(.target) { display: none; }
+  .btn.all-chunks { display: flex; width: 100%; }
 
   /* Secondary details step back so the main action comes first */
   .src-badge { display: none; }
@@ -530,9 +555,9 @@ dialog[open] { animation: dialog-in 260ms var(--ease-out); }
   .stage-pill { padding: 5px 10px; font-size: 13px; }
   textarea.input { min-height: 120px; }
   .plane { aspect-ratio: 1; }
-  .pt-label { display: none; } /* no room: the card below the map names the dot you tap */
   .qpt { z-index: 1; }
-  .qpt span { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
+  .qpt span, .pt-label { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; }
+  .key-reminder { flex-direction: column; align-items: stretch; padding: 14px; }
   .ask .btn, .next-bar .row, .next-bar .btn { width: 100%; }
   .next-bar { margin-top: 20px; padding-top: 16px; }
   .next-bar .reward { display: none; } /* the XP total is in the top bar */
@@ -549,6 +574,7 @@ dialog[open] { animation: dialog-in 260ms var(--ease-out); }
   dialog[open] { animation-name: fade; }
   .map { transition: none; }
   .pt { transition: background-color 150ms ease; }
+  .dropdown > * { animation-name: fade !important; }
   .toast { transition: opacity 200ms ease; transform: translate(-50%, 0); }
   .xp-bar span, .tok-row .track span { transition: none; }
 }

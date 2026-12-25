@@ -500,19 +500,42 @@
       if (!open) return;
       // The first search question repeats a level 1 question in other words.
       const options = [...C.CLOSED_BOOK.map((x) => x.q), ...C.SEARCH_QUESTIONS.slice(1).map((x) => x.q)];
-      choices.replaceChildren(chipGroup(withCarried(options), state.lastQuestion, change));
+      choices.replaceChildren(chipGroup(withCarried(options), state.lastQuestion, change, null)); // already behind "Change question"
     }
     return h('div', { class: 'question-bar' },
       h('div', { class: 'row' }, h('p', { class: 'asked' }, h('span', { text: 'Your question' }), shown), toggle),
       body);
   }
 
-  /** On phones some lists are one sideways-scrolling row: start it at the item that matters. */
-  function startRowAt(row, item) {
-    if (item) requestAnimationFrame(() => { row.scrollLeft += item.getBoundingClientRect().left - row.getBoundingClientRect().left - 16; });
+  /**
+   * On phones, folds a list of long choices into a dropdown that shows the current pick. On wider
+   * screens CSS hides the button and the list looks as it always did. The options stay plain
+   * buttons with aria-pressed, so the code that owns them doesn't need to know about this.
+   */
+  function dropdown(list, placeholder) {
+    const text = h('span');
+    const btn = h('button', { class: 'drop-btn', type: 'button', onclick: () => setOpen(!root.classList.contains('open')) }, text, icon('chevron'));
+    const root = h('div', { class: 'dropdown', onkeydown: (e) => { if (e.key === 'Escape' && root.classList.contains('open')) { setOpen(false); btn.focus(); } } }, btn, list);
+    const showPick = () => {
+      const pick = list.querySelector('[aria-pressed="true"]');
+      text.textContent = pick ? (pick.querySelector('b') || pick).textContent : placeholder;
+    };
+    function setOpen(open) {
+      root.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', String(open));
+    }
+    list.addEventListener('click', (e) => {
+      if (!e.target.closest('[aria-pressed]') || !root.classList.contains('open')) return;
+      setOpen(false);
+      if (btn.offsetWidth) btn.focus({ preventScroll: true });
+    });
+    new MutationObserver(showPick).observe(list, { subtree: true, attributeFilter: ['aria-pressed'] });
+    showPick();
+    setOpen(false);
+    return root;
   }
 
-  function chipGroup(options, current, onPick) {
+  function chipGroup(options, current, onPick, placeholder = 'Pick a question') {
     const wrap = h('div', { class: 'chips', role: 'group' });
     for (const opt of options) {
       wrap.append(h('button', {
@@ -524,8 +547,7 @@
         },
       }, opt));
     }
-    startRowAt(wrap, wrap.querySelector('[aria-pressed="true"]'));
-    return wrap;
+    return placeholder ? dropdown(wrap, placeholder) : wrap;
   }
   function machineCard(who, text, note, ghost) {
     return h('div', { class: `machine${ghost ? ' ghost' : ''}` },
@@ -634,6 +656,8 @@
     const stats = h('div', { class: 'chunk-stats' });
     const verdict = h('p', { class: 'verdict', 'aria-live': 'polite' });
     const grid = h('div', { class: 'chunks' });
+    // Phones start with just the chunks that hold the E4 fix
+    const allBtn = h('button', { class: 'btn all-chunks', type: 'button', onclick: () => { grid.classList.toggle('all'); update(); } });
 
     const sizeOut = h('output');
     const overlapOut = h('output');
@@ -716,7 +740,7 @@
           : 'Search could miss half the fix.');
 
       grid.replaceChildren(...chunks.map((c, i) => chunkCard(c, chunks[i - 1], cov)));
-      startRowAt(grid, grid.querySelector('.target'));
+      allBtn.textContent = grid.classList.contains('all') ? 'Show only the E4 chunks' : `Show all ${chunks.length} chunks`;
       if (ok) complete(1);
     }
 
@@ -733,6 +757,7 @@
         h('div', { class: 'stack' },
           picker, sliders, h('div', { class: 'row', style: 'justify-content: space-between' }, stats), verdict)),
       grid,
+      allBtn,
       bigNote,
     ];
   }
@@ -995,7 +1020,6 @@
       return [nx * 100, ny * 100];
     };
     const coords = pca.points.map((p) => norm(p, false));
-    const showLabels = chunks.length <= 16;
 
     const plane = h('div', { class: 'plane', role: 'group', 'aria-label': 'Map of chunk vectors' });
     const links = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1008,12 +1032,14 @@
       const pt = h('button', {
         class: 'pt', type: 'button', style: `left:${x}%;top:${y}%`,
         'aria-label': `Chunk ${i + 1}: ${chunks[i].label}`, 'aria-pressed': 'false',
-        onclick: () => select(i),
-      }, showLabels ? h('span', { class: `pt-label${x > 50 ? ' left' : ''}`, text: chunks[i].label }) : null);
+        onclick: () => { select(i); nameDot(i); },
+      }, String(i + 1), h('span', { class: `pt-label${x > 50 ? ' left' : ''}`, text: chunks[i].label }));
       plane.append(pt);
       return pt;
     });
 
+    /** Hovering names a dot through CSS. A click or tap keeps the name on, since touch has no hover. */
+    const nameDot = (i) => pts.forEach((p, j) => p.classList.toggle('named', i === j));
     function select(i) {
       pts.forEach((p, j) => p.setAttribute('aria-pressed', String(i === j)));
       side.replaceChildren(
@@ -1062,6 +1088,7 @@
         animate(line, [{ opacity: 0 }, { opacity: 1 }], { duration: 300, delay: 120 + k * 80, easing: EASE_OUT, fill: 'backwards' });
       });
       select(near[0].index);
+      nameDot(-1); // keep the question's own label readable
       const ex = index.source === 'local' ? index.local.explain(q) : null;
       if (ex && !ex.known.length) {
         probeStatus.textContent = `None of these words are in the handbook, so the match is a coin toss. A real embedding model would still place it by meaning.`;
@@ -1074,7 +1101,7 @@
 
     const probes = h('div');
     const drawProbes = () => probes.replaceChildren(
-      chipGroup(withCarried(C.MAP_PROBES), null, (p) => { probeInput.value = p; drop(p); }));
+      chipGroup(withCarried(C.MAP_PROBES), null, (p) => { probeInput.value = p; drop(p); }, null));
     drawProbes();
     const updateLevel = onQuestionChange;
     onQuestionChange = (q) => { updateLevel(q); drawProbes(); probeInput.value = q; drop(q); };
@@ -1087,6 +1114,7 @@
 
     return h('div', { class: 'stack' },
       index.fallback ? h('div', { class: 'error', role: 'alert' }, h('strong', { text: 'Using word-count vectors instead.' }), index.fallback) : null,
+      h('p', { class: 'hint', text: 'Each dot is a chunk. Hover or tap one to see what it says.' }),
       h('div', { class: 'map-wrap' }, plane, side),
       h('div', { class: 'panel' },
         h('h2', { text: 'Drop your own text on the map' }),
@@ -1139,6 +1167,8 @@
         },
       }, h('b', { text: `#${i + 1} ${c.label}` }), c.text.length > 70 ? c.text.slice(0, 70) + '\u2026' : c.text));
     });
+
+    const guessDrop = dropdown(guessList, 'Choose a chunk');
 
     const kOut = h('output', { text: String(state.topK) });
     const kSlider = h('input', { type: 'range', min: 1, max: 5, step: 1, value: state.topK, 'aria-label': 'How many chunks to keep' });
@@ -1209,7 +1239,7 @@
         session.guess = null;
         searchBtn.disabled = true;
         guessList.querySelectorAll('.guess').forEach((g) => g.setAttribute('aria-pressed', 'false'));
-        guessList.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+        guessDrop.scrollIntoView({ block: 'center', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
       };
 
       if (guessedRight) {
@@ -1374,7 +1404,7 @@
           qInput)),
       h('div', { class: 'panel' },
         h('h2', { text: 'Your guess: which chunk answers it?' }),
-        h('div', { class: 'stack' }, guessList, h('div', { class: 'row' }, searchBtn))),
+        h('div', { class: 'stack' }, guessDrop, h('div', { class: 'row' }, searchBtn))),
       results,
     ];
   }
@@ -1479,6 +1509,14 @@
       why('This is the \u201caugmented\u201d in RAG.', 'The model only reads what you put in the prompt. Good chunks and clear rules keep it grounded.'));
   }
 
+  /** Reminds a learner without a key that a real model can answer. Connecting one redraws the level without it. */
+  function keyReminder() {
+    if (hasKey()) return null;
+    return h('div', { class: 'key-reminder' },
+      h('p', null, h('strong', { text: 'Want a real AI answer? ' }), 'Add your key. Without one, you get a sentence from the handbook.'),
+      h('button', { class: 'btn', type: 'button', onclick: () => $('keyBtn').click() }, icon('key'), 'Add your key'));
+  }
+
   // ---------- Level 6: generate ----------
   function levelGenerate() {
     const chunks = handbookChunks();
@@ -1524,6 +1562,7 @@
 
     return [
       h('p', { class: 'lead', text: 'The model answers from the chunks and cites its sources.' }),
+      keyReminder(),
       h('div', { class: 'panel' },
         h('div', { class: 'stack' },
           chipGroup(withCarried(C.ANSWER_QUESTIONS), question, (q) => { question = q; qInput.value = q; }),
