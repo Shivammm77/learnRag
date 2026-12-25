@@ -324,7 +324,7 @@
       session.summaryOffered = true;
       const dialog = h('dialog', { class: 'summary offer', 'aria-labelledby': 'offerTitle' },
         h('h2', { id: 'offerTitle', text: 'See what you learned and how you did' }),
-        h('p', { class: 'muted', text: 'You\u2019ve been through every step of RAG. Want a short summary?' }),
+        h('p', { class: 'muted', text: 'You finished every step of RAG. Want to see a short summary?' }),
         h('div', { class: 'row' },
           h('button', { class: 'btn btn-ink', type: 'button', onclick: () => { dialog.close(); showSummary(); } }, 'See'),
           h('button', { class: 'btn', type: 'button', onclick: () => dialog.close() }, 'Maybe later')));
@@ -345,7 +345,7 @@
     // Older saves have no counts, so those lines just say the level is cleared.
     const did = [
       s.asked && `You asked ${times(s.asked, 'question')} without the handbook.`,
-      `You ended on ${method.name}, with ${times(handbookChunks().length, 'chunk')}. The E4 fix is ${whole ? 'in one piece' : 'split'}.${s.splits ? ` You picked a method that split it ${times(s.splits, 'time')}.` : ''}`,
+      `You used ${method.name} and got ${times(handbookChunks().length, 'chunk')}. The E4 fix is ${whole ? 'in one piece' : 'split'}.${s.splits ? ` You picked a method that split it ${times(s.splits, 'time')}.` : ''}`,
       s.phrases && `You placed ${times(s.phrases, 'phrase')} on the map.`,
       s.guesses && `You found the right chunk in ${s.hits} of ${times(s.guesses, 'guess', 'guesses')}.`,
       `You sent the top ${times(state.topK, 'chunk')}. Source numbers were ${state.numbered ? 'on' : 'off'}, and \u201cI don\u2019t know\u201d was ${state.allowUnknown ? 'allowed' : 'not allowed'}.`,
@@ -353,10 +353,10 @@
     ];
 
     const revisit = [];
-    if (!whole) revisit.push([1, 'Your chunks still split the E4 fix. Try another method or size.']);
-    if (s.guesses && s.hits / s.guesses < 0.5) revisit.push([3, 'More than half your guesses missed. Look for the chunk that answers the question, not one that sounds related.']);
-    if (!state.allowUnknown) revisit.push([4, 'Let the model say \u201cI don\u2019t know\u201d. Without that rule it is more likely to make things up.']);
-    if (s.answers && !s.trick) revisit.push([5, 'Ask for the manager\u2019s mobile number. It isn\u2019t in the handbook, so see what the answer does.']);
+    if (!whole) revisit.push([1, 'The E4 fix is still split. Try another method or size.']);
+    if (s.guesses && s.hits / s.guesses < 0.5) revisit.push([3, 'More than half of your guesses were wrong. Look for the chunk that answers the question, not one with a similar topic.']);
+    if (!state.allowUnknown) revisit.push([4, 'Let the model say \u201cI don\u2019t know\u201d. Without this rule, it may make things up more often.']);
+    if (s.answers && !s.trick) revisit.push([5, 'Ask for the manager\u2019s mobile number. It isn\u2019t in the handbook. See what the AI does.']);
 
     const dialog = h('dialog', { class: 'summary', 'aria-labelledby': 'summaryTitle' });
     const leave = (level) => { dialog.close(); goTo(level); };
@@ -364,7 +364,7 @@
       h('div', { class: 'dialog-head' },
         h('h2', { id: 'summaryTitle', text: 'See what you learned' }),
         h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: () => dialog.close() }, icon('close'))),
-      h('p', { class: 'muted', text: `You walked through every step of RAG and earned ${state.xp} XP.` }),
+      h('p', { class: 'muted', text: `You finished every step of RAG and earned ${state.xp} XP.` }),
       h('ol', { class: 'recap' }, C.LEVELS.slice(0, SUMMARY_LEVEL + 1).map((lv, i) => h('li', null,
         h('strong', { text: lv.term }),
         h('p', { text: lv.learned }),
@@ -374,7 +374,7 @@
         revisit.length
           ? h('ul', null, revisit.map(([level, text]) => h('li', null, `${text} `,
             h('button', { class: 'link-btn', type: 'button', onclick: () => leave(level) }, `Go to level ${level + 1}`))))
-          : h('p', { text: 'Nothing to revisit. You\u2019re ready to try it on your own document.' })),
+          : h('p', { text: 'Great work. Now try it on your own document.' })),
       h('div', { class: 'row' },
         h('button', { class: 'btn btn-ink', type: 'button', onclick: () => leave(SUMMARY_LEVEL + 1) }, `Next: ${C.LEVELS[SUMMARY_LEVEL + 1].title}`, icon('next')),
         h('button', { class: 'btn', type: 'button', onclick: () => dialog.close() }, 'Stay here')));
@@ -610,9 +610,9 @@
       return best.score > 0
         ? h('div', { class: 'panel panel-fog' },
           h('h2', { text: 'The closest part of the handbook' }), h('p', { text: `\u201c${sections[best.index].text}\u201d` }),
-          h('p', { class: 'hint', style: 'margin-top:8px', text: 'Found by matching words, so it may not be the answer.' }))
+          h('p', { class: 'hint', style: 'margin-top:8px', text: 'We found this by matching words, so it may not be the answer.' }))
         : h('div', { class: 'panel panel-fog' },
-          h('h2', { text: 'No match in the handbook' }), h('p', { text: 'No section shares a key word with your question.' }));
+          h('h2', { text: 'No match in the handbook' }), h('p', { text: 'No part of the handbook has the same main words as your question.' }));
     }
 
     async function ask() {
@@ -632,7 +632,7 @@
         } else {
           card = asked.example
             ? machineCard('A typical model, without the handbook', asked.example, 'This is an example reply. Add your key to ask a real model.')
-            : machineCard('No model connected', 'Add your key to see how a real model answers this one.', 'Without the handbook it would have to guess, or say it doesn\u2019t know.');
+            : machineCard('No model connected', 'Add your key to see how a real AI model answers.', 'Without the handbook, it must guess or say it doesn\u2019t know.');
         }
       } catch (err) {
         if (token !== renderToken) return;
@@ -644,7 +644,7 @@
       askBtn.disabled = false;
       out.replaceChildren(askedLine(asked.q), card, handbookPanel(asked),
         why('The model never read this handbook.',
-          'So it guesses or gives up. RAG finds the right part and hands it over with the question.'));
+          'So it guesses or gives up. RAG fixes this: it finds the right part and gives it to the model with your question.'));
       showResult(out);
       session.closedAsked++;
       count('asked');
@@ -652,7 +652,7 @@
     }
 
     return [
-      h('p', { class: 'lead', text: 'A model only knows its training data. Ask it about a caf\u00e9 handbook it never read.' }),
+      h('p', { class: 'lead', text: 'An AI model only knows what it was trained on. Ask it about a caf\u00e9 handbook it has never read.' }),
       h('div', { class: 'panel' },
         h('h2', { text: 'Ask about Kettle & Kite' }),
         h('div', { class: 'stack' },
@@ -707,17 +707,17 @@
       const goodCut = steps(cut).reverse().find((n) => n < state.chunk.cut && keepsWhole({ cut: n }));
       const sizeTip = goodSize ? `Set the size to ${goodSize}, or try By section.` : 'Try By section.';
       const reasons = {
-        fixed: [`Fixed size counts to ${words} words and cuts, wherever that lands. The fix is ${fixWords} words long.`, sizeTip],
-        sentence: [`No sentence was cut, but the fix is several sentences and ${fixWords} words long. A chunk here holds ${words}.`, sizeTip],
-        recursive: [`The machine paragraph is longer than ${words} words, so this method had to go down to sentences.`, sizeTip],
-        semantic: [`It cuts at the ${state.chunk.cut}% of gaps where the words change most. That is often enough to cut inside the fix.`, goodCut ? `Lower \u201cCut at\u201d to ${goodCut}%.` : 'Try By section.'],
-        section: ['The fix runs across more than one section.', 'Pick a method that follows size instead.'],
+        fixed: [`Fixed size cuts after every ${words} words, even in the middle of a sentence. The fix has ${fixWords} words.`, sizeTip],
+        sentence: [`No sentence was cut. But the fix has several sentences and ${fixWords} words, and one chunk holds only ${words}.`, sizeTip],
+        recursive: [`The paragraph is longer than ${words} words, so this method had to cut it into sentences.`, sizeTip],
+        semantic: [`It cuts where the words change most, at ${state.chunk.cut}% of the gaps between sentences. One of those cuts is inside the fix.`, goodCut ? `Lower \u201cCut at\u201d to ${goodCut}%.` : 'Try By section.'],
+        section: ['The fix is in more than one section.', 'Pick a method that uses size.'],
       }[mode];
       const pieces = cov.touching.map((id) => C.HANDBOOK.slice(Math.max(chunks[id].charStart, C.E4_START), Math.min(chunks[id].charEnd, C.E4_END)));
       picker.querySelector('.method-tip').hidden = true; // one card at a time
       showHelp({
         title: 'The E4 fix got cut',
-        text: `${chunkMethod(mode).name} spread it across ${pieces.length} chunks. Search could return one and miss the rest, so the answer would skip a step.`,
+        text: `${chunkMethod(mode).name} split it into ${pieces.length} chunks. Search may find one and miss the other, so the answer would miss a step.`,
         more: [
           h('p', null, h('b', { text: 'Why: ' }), reasons[0]),
           h('p', null, h('b', { text: 'What each chunk got:' })),
@@ -749,8 +749,8 @@
       verdict.className = `verdict${ok ? ' ok' : ''}`;
       verdict.replaceChildren(
         h('span', { class: 'pill', text: ok ? 'In one piece' : `Split across ${cov.touching.length} chunks` }),
-        ok ? `The E4 fix sits whole in chunk ${cov.whole + 1}.`
-          : 'Search could miss half the fix.');
+        ok ? `The full E4 fix is in chunk ${cov.whole + 1}.`
+          : 'Search may find only half of the fix.');
 
       grid.replaceChildren(...chunks.map((c, i) => chunkCard(c, chunks[i - 1], cov)));
       allBtn.textContent = grid.classList.contains('all') ? 'Show only the E4 chunks' : `Show all ${chunks.length} chunks`;
@@ -759,13 +759,13 @@
 
     update();
     onQuestionChange = () => {}; // the chunks don't depend on the question
-    const bigNote = why('Chunk size is a trade-off.',
-      'Too small cuts an idea in half. Too big mixes topics and adds noise.',
-      ['What does overlap do?', 'Each chunk repeats the last few words of the one before, so a short sentence on the border can stay whole.']);
+    const bigNote = why('Chunk size matters.',
+      'Too small: an idea gets cut in half. Too big: many topics get mixed in one chunk.',
+      ['What does overlap do?', 'Each chunk repeats the last few words of the chunk before it. So a short sentence at the cut can stay complete.']);
 
     return [
       questionBar(),
-      h('p', { class: 'lead', text: 'Search works on pieces called chunks. Pick a method that keeps the underlined E4 fix in one piece.' }),
+      h('p', { class: 'lead', text: 'We cut the handbook into small pieces called chunks. Pick a method that keeps the underlined text (how to fix error E4) in one chunk.' }),
       h('div', { class: 'panel' },
         h('div', { class: 'stack' },
           picker, sliders, h('div', { class: 'row', style: 'justify-content: space-between' }, stats), verdict)),
@@ -873,19 +873,19 @@
 
     return [
       questionBar(),
-      h('p', { class: 'lead', text: 'Embedding turns text into numbers, called a vector. Similar texts land close together.' }),
+      h('p', { class: 'lead', text: 'Embedding turns text into a list of numbers, called a vector. Texts with a similar meaning are close together on the map.' }),
       h('p', null, h('span', { class: 'src-badge' }, `Vectors: ${sourceLabel(embedSource())}`)),
       holder,
       math.el,
       h('details', { class: 'panel fold', open: !phone.matches },
         h('summary', null, h('h2', { text: 'Where embedding happens' })),
         h('ol', { class: 'recap' },
-          h('li', null, h('strong', { text: 'Before any question' }), h('p', { text: 'Every chunk is embedded once and stored, usually in a vector database.' })),
-          h('li', null, h('strong', { text: 'When a question arrives' }), h('p', { text: 'The same model embeds it, and search finds the closest vectors.' })),
-          h('li', null, h('strong', { text: 'Then the numbers are dropped' }), h('p', { text: 'The language model reads the chunk text, never the vectors.' }))),
+          h('li', null, h('strong', { text: 'Before any question' }), h('p', { text: 'We embed every chunk once and save it, usually in a vector database.' })),
+          h('li', null, h('strong', { text: 'When a question arrives' }), h('p', { text: 'The same model embeds the question. Search finds the closest vectors.' })),
+          h('li', null, h('strong', { text: 'Then the text goes to the AI' }), h('p', { text: 'The AI model (LLM) reads the text of the chunks. It never sees the numbers.' }))),
         h('details', { class: 'more' }, h('summary', { text: 'What happens inside an embedding model?' }),
-          h('p', { text: 'Tokens become vectors, transformer layers mix in the words around them, and pooling (often an average) makes one vector.' }),
-          h('p', { text: 'Contrastive learning trains it: matching pairs are pulled closer, others pushed apart.' }))),
+          h('p', { text: 'The text is split into tokens, and each token becomes a vector. Transformer layers add meaning from the words around it. Then pooling, often an average, joins them into one vector.' }),
+          h('p', { text: 'It learns from pairs of texts. Pairs that match are moved closer, and others are moved apart. This is called contrastive learning.' }))),
       interviewPanel(C.EMBED_QA),
     ];
   }
@@ -954,7 +954,7 @@
       el: h('div', { class: 'panel' },
         h('div', { class: 'panel-head' }, h('h2', { text: 'The math, with real numbers' }), toggle),
         h('div', { class: 'stack' },
-          h('p', { class: 'muted', text: 'Change a text, watch the numbers.' }),
+          h('p', { class: 'muted', text: 'Change a text and see how the numbers change.' }),
           body)),
     };
   }
@@ -969,23 +969,23 @@
     const used = rows.filter((r) => r.product);
     const squares = (key) => sum(rows.filter((r) => r[key]).map((r) => `${fixed(r[key])}\u00b2`));
     const step = (title, text, formula) => h('li', null, h('strong', { text: title }), h('p', { text }), h('p', { class: 'formula', text: formula }));
-    if (wordBased && !rows.length) return h('p', { class: 'status', text: 'Only very common words here, and those are skipped. Try longer texts.' });
+    if (wordBased && !rows.length) return h('p', { class: 'status', text: 'These are only very common words, and we skip those. Try a longer text.' });
     return h('div', { class: 'stack' },
       h('div', { class: 'table-wrap' }, h('table', { class: 'vec-table' },
-        h('caption', { text: wordBased ? 'The two vectors. Words in neither text are 0, so they\u2019re left out. Very common words are skipped.' : `The first ${rows.length} of ${total} numbers. No single number has a meaning you can name.` }),
+        h('caption', { text: wordBased ? 'The two vectors. We show only words that are in A or B. Very common words are skipped.' : `The first ${rows.length} of ${total} numbers. One number alone has no clear meaning.` }),
         h('thead', null, h('tr', null, [wordBased ? 'Word' : 'Number', 'A', 'B', 'A \u00d7 B'].map((t) => h('th', { scope: 'col', text: t })))),
         h('tbody', null, rows.map((r) => h('tr', { class: r.product ? 'hit' : null },
           h('th', { scope: 'row', text: r.label }), cell(fixed(r.a)), cell(fixed(r.b)), cell(fixed(r.product))))))),
       h('ol', { class: 'recap' },
-        step('Dot product', wordBased ? 'Multiply A and B on each row, then add. Only words in both texts count.' : 'Multiply A and B on each row, then add.',
+        step('Dot product', wordBased ? 'Multiply A and B in each row, then add them all. Only words in both texts count.' : 'Multiply A and B in each row, then add them all.',
           `A \u00b7 B = ${sum(used.map((r) => `${fixed(r.a)}\u00d7${fixed(r.b)}`))} = ${fixed(dot)}`),
-        step('Length', 'Square every number, add them up, take the square root.',
+        step('Length', 'Square every number, add them, then take the square root.',
           `|A| = \u221a(${squares('a')}) = ${fixed(lenA)}\n|B| = \u221a(${squares('b')}) = ${fixed(lenB)}`),
-        step('Cosine similarity', 'Divide by both lengths, so a longer text doesn\u2019t win just by being longer. This is the score search uses.',
-          lenA && lenB ? `cos = ${fixed(dot)} \u00f7 (${fixed(lenA)} \u00d7 ${fixed(lenB)}) = ${cosine.toFixed(3)}` : 'One vector is all zeros, so there is nothing to compare. The lab scores this 0.'),
+        step('Cosine similarity', 'Divide by both lengths, so a long text doesn\u2019t win just because it is long. Search uses this score.',
+          lenA && lenB ? `cos = ${fixed(dot)} \u00f7 (${fixed(lenA)} \u00d7 ${fixed(lenB)}) = ${cosine.toFixed(3)}` : 'One vector is all zeros, so there is nothing to compare. The score is 0.'),
         angle === null ? null : h('li', null, h('strong', { text: 'As an angle' }),
           h('p', { text: `${Math.round(angle)}\u00b0 between them. 0\u00b0 is the same direction, and 90\u00b0 means unrelated.` }), angleView(angle, lenA, lenB)),
-        step('Euclidean distance', 'The straight line between the two points. Smaller is closer.', `|A \u2212 B| = ${fixed(distance)}`)));
+        step('Euclidean distance', 'The straight-line distance between the two points. Smaller means closer.', `|A \u2212 B| = ${fixed(distance)}`)));
   }
 
   /** Any two vectors lie on one flat plane, so the angle and lengths drawn here are exact. */
@@ -1107,7 +1107,7 @@
       showResult(plane);
       const ex = index.source === 'local' ? index.local.explain(q) : null;
       if (ex && !ex.known.length) {
-        probeStatus.textContent = `None of these words are in the handbook, so the match is a coin toss. A real embedding model would still place it by meaning.`;
+        probeStatus.textContent = `None of these words are in the handbook, so this place on the map is only a guess. A real embedding model would still understand the meaning.`;
       } else {
         probeStatus.textContent = `Closest: ${near.map((r) => `#${r.index + 1} ${chunks[r.index].label}`).join(', ')}.`;
       }
@@ -1123,10 +1123,10 @@
     onQuestionChange = (q) => { updateLevel(q); drawProbes(); probeInput.value = q; drop(q); };
 
     const learn = index.source === 'local'
-      ? why('These vectors count words.', 'So \u201cshut\u201d and \u201cclose\u201d don\u2019t match. A real embedding model knows they mean the same. Add your key to compare.',
-        ['How is a 2D map possible?', 'PCA keeps the two directions where the chunks differ most, so distances on screen are only a rough guide.'])
-      : why(`Each chunk is now ${index.vectors[0].length} numbers.`, 'The model learned them. Similar chunks point in similar directions.',
-        ['How is a 2D map possible?', 'PCA keeps the two directions where the chunks differ most. Search still uses all the numbers.']);
+      ? why('These numbers only count words.', 'So \u201cshut\u201d and \u201cclose\u201d don\u2019t match. A real embedding model knows they mean the same. Add a key that supports embeddings to see the difference.',
+        ['How is a 2D map possible?', 'A vector has hundreds of numbers, but a screen has two directions. A method called PCA keeps the two that show the biggest differences. So the distances here are not exact.'])
+      : why(`Each chunk is now ${index.vectors[0].length} numbers.`, 'The model learned these numbers. Similar chunks get similar numbers.',
+        ['How is a 2D map possible?', 'A vector has many numbers, but a screen has two directions. A method called PCA keeps the two that show the biggest differences. Search still uses all the numbers.']);
 
     return h('div', { class: 'stack' },
       index.fallback ? h('div', { class: 'error', role: 'alert' }, h('strong', { text: 'Using word-count vectors instead.' }), index.fallback) : null,
@@ -1253,8 +1253,8 @@
           `${words.length ? `shares ${words.map((w) => `\u201c${w}\u201d`).join(', ')} with the question` : 'shares no key words with the question'}. Score ${score}.`);
       };
       const searchMissed = index.source === 'local'
-        ? 'Search is only counting words here, so it misses an answer that uses different words. An embedding model compares meaning.'
-        : 'Even embedding models miss sometimes. That\u2019s why RAG keeps the top few chunks, not just one.';
+        ? 'Search only counts words here, so it can miss an answer that uses other words. An embedding model compares meaning.'
+        : 'Embedding models can also be wrong. That is why RAG keeps a few chunks, not just one.';
       const retry = () => {
         session.guess = null;
         searchBtn.disabled = true;
@@ -1275,10 +1275,10 @@
       }
       showHelp({
         title: 'Not that one',
-        text: `${nameOf(guess)} doesn\u2019t hold the answer. Guess again, or see what happened.`,
+        text: `${nameOf(guess)} doesn\u2019t have the answer. Try again, or see why.`,
         more: [
           h('ul', null, compare(guess, 'Your guess'), compare(right[0], 'Right chunk')),
-          h('p', { text: searchRight ? 'Look for the chunk that answers the question, not one that only sounds related.' : `Search got it wrong too: it picked ${nameOf(top)}. ${searchMissed}` })],
+          h('p', { text: searchRight ? 'Look for the chunk that answers the question, not one with a similar topic.' : `Search got it wrong too: it picked ${nameOf(top)}. ${searchMissed}` })],
         onRetry: retry,
         onDismiss: reveal,
       });
@@ -1308,20 +1308,20 @@
         return row;
       });
       const verdictText = guess === top.index
-        ? 'Spot on. Your guess is the top match.'
-        : `Search picked #${top.index + 1}. Your guess came in at number ${guessRank}.`;
+        ? 'Correct! Your guess is the best match.'
+        : `Search picked #${top.index + 1}. Your guess is number ${guessRank}.`;
       const weak = top.score < 0.05;
       fill(results,
         index.fallback ? h('div', { class: 'error', role: 'alert' }, h('strong', { text: 'Using word-count vectors instead.' }), index.fallback) : null,
         h('div', { class: 'panel' },
           h('h2', { text: 'Step 1: Retrieve' }),
-          h('p', { class: 'muted', text: `Every chunk was scored for \u201c${q}\u201d. The best ${candidates.length} are the candidates.` }),
+          h('p', { class: 'muted', text: `Search gave every chunk a score for \u201c${q}\u201d. The best ${candidates.length} go to the next step.` }),
           h('p', { class: 'verdict', style: 'margin:12px 0' }, verdictText),
           h('div', { class: 'ranked candidates' }, lines),
           h('div', { style: 'margin-top:16px' }, methodPicker({ name: 'retrieveinfo', moreLabel: 'Ways to retrieve:', moreMethods: C.RETRIEVE_INFO }))),
         weak && index.source === 'local'
-          ? why('No shared words, so no match.', 'Word counts can\u2019t tell that \u201cperk on lunch\u201d means the staff discount. A real embedding model can. Add your key to try.')
-          : why('Cosine similarity, in one line.', '1 means the vectors point the same way, 0 means unrelated. The highest scores win.'),
+          ? why('No same words, so no match.', 'Counting words can\u2019t show that \u201cperk on lunch\u201d means the staff discount. A real embedding model can. Add a key that supports embeddings to try it.')
+          : why('What is cosine similarity?', 'A score for how close two vectors are. 1 means the same direction, 0 means not related. The highest score wins.'),
         rerankPanels(r),
         interviewPanel(C.RETRIEVE_QA));
     }
@@ -1360,25 +1360,25 @@
         const first = order[0];
         const name = `#${first.index + 1}`;
         if (mode === 'none') {
-          fill(explain, h('p', { class: 'muted', text: 'Search order is kept. Pick a method to see what moves.' }));
+          fill(explain, h('p', { class: 'muted', text: 'The order is the same as in search. Pick a method to see what changes.' }));
         } else if (mode === 'hybrid') {
           const { vector, keyword } = first.why;
           const parts = [vector && `1/(${RAG.RRF_K}+${vector})`, keyword && `1/(${RAG.RRF_K}+${keyword})`].filter(Boolean);
           fill(explain,
             h('p', { text: `${name} comes ${vector ? `${ordinal(vector)} by vectors` : 'nowhere by vectors'} and ${keyword ? `${ordinal(keyword)} by keywords` : 'nowhere by keywords'}. Each list adds 1 \u00f7 (60 + position):` }),
             h('p', { class: 'formula', text: `RRF(${name}) = ${parts.join(' + ') || '0'} = ${first.rerankScore.toFixed(4)}` }),
-            index.source === 'local' ? h('p', { class: 'muted', text: 'Both lists count words here, so they mostly agree. With an embedding model connected, they differ more.' }) : null);
+            index.source === 'local' ? h('p', { class: 'muted', text: 'Both lists count words here, so they are almost the same. With an embedding model they are more different.' }) : null);
         } else if (mode === 'mmr') {
           const second = order[1];
           fill(explain,
-            h('p', { text: 'The best match goes first. Each later chunk loses points for being like one already picked:' }),
+            h('p', { text: 'The best match goes first. After that, a chunk loses points if it is similar to one already picked:' }),
             second ? h('p', { class: 'formula', text: `MMR = \u03bb \u00d7 similarity to question \u2212 (1 \u2212 \u03bb) \u00d7 similarity to picked\nMMR(#${second.index + 1}) = ${state.rerank.lambda.toFixed(1)} \u00d7 ${second.score.toFixed(3)} \u2212 ${(1 - state.rerank.lambda).toFixed(1)} \u00d7 ${second.why.overlap.toFixed(3)} = ${second.rerankScore.toFixed(4)}` }) : null,
-            h('p', { class: 'muted', text: '\u03bb = 1 cares only about relevance. \u03bb = 0 cares only about variety. The handbook hardly repeats itself, so little may move.' }));
+            h('p', { class: 'muted', text: '\u03bb = 1 looks only for the best match. \u03bb = 0 looks only for different chunks. This handbook rarely repeats itself, so the order may not change much.' }));
         } else if (!hasKey()) {
-          fill(explain, h('p', { class: 'status', text: 'This one needs a real model. Connect one with \u201cAdd your key\u201d to try it. Until then the search order is kept.' }));
+          fill(explain, h('p', { class: 'status', text: 'This one needs a real model. Connect one with \u201cAdd your key\u201d to try it. Until then, the search order stays.' }));
         } else {
           fill(explain, h('div', { class: 'row' }, h('button', { class: 'btn btn-ink', type: 'button', onclick: runLlm }, 'Ask the model to rank them', keyNote())),
-            h('p', { class: 'muted', text: 'This order is only shown here. The next levels use your last pick from the other methods.' }));
+            h('p', { class: 'muted', text: 'This order is only for this level. The next levels use the last other method you picked.' }));
         }
       }
 
@@ -1405,18 +1405,18 @@
         h('div', { class: 'panel' },
           h('h2', { text: 'Step 2: Rerank' }),
           h('div', { class: 'stack' },
-            h('p', { class: 'muted', text: 'Search is fast but rough. A reranker takes a second look.' }),
+            h('p', { class: 'muted', text: 'Search is fast but not exact. A reranker checks the results again and can change the order.' }),
             picker, lambdaRow, explain)),
         h('div', { class: 'panel' },
           h('h2', { text: 'Step 3: Keep the top k' }),
           h('div', { class: 'stack' },
-            h('p', { class: 'muted', text: 'Too few can miss the answer. Too many adds noise and cost.' }),
+            h('p', { class: 'muted', text: 'Only these chunks go to the AI model. Too few: you may miss the answer. Too many: it costs more and can confuse the model.' }),
             h('label', { class: 'slider' }, 'Keep top', kSlider, kOut), list)),
       ];
     }
 
     return [
-      h('p', { class: 'lead', text: 'Search scores every chunk against your question. Guess the best one first, then check.' }),
+      h('p', { class: 'lead', text: 'Search gives every chunk a score: how close is it to your question? First guess the best chunk, then check.' }),
       h('div', { class: 'panel' },
         h('h2', { text: 'The question' }),
         h('div', { class: 'stack' },
@@ -1443,7 +1443,7 @@
 
     return [
       questionBar(),
-      h('p', { class: 'lead', text: 'The prompt has three parts: the rules, the best chunks and your question.' }),
+      h('p', { class: 'lead', text: 'A prompt is the message we send to the AI model. It has three parts: the rules, the best chunks and your question.' }),
       holder,
     ];
   }
@@ -1473,7 +1473,7 @@
       tokens.replaceChildren(
         tokRow('This prompt', used, max),
         tokRow('Whole handbook', whole, max),
-        h('p', { class: 'muted', text: 'A 300-page manual is about 200,000 tokens. The top chunks stay about this size.' }));
+        h('p', { class: 'muted', text: 'AI models count text in tokens, which are small pieces of words. A 300-page book is about 200,000 tokens. With RAG, you send only the best chunks, so the prompt stays small.' }));
       exact.textContent = `SYSTEM\n${prompt.system}\n\nUSER\n${prompt.user}`;
     }
     function tokRow(name, n, max) {
@@ -1518,8 +1518,8 @@
             h('h2', { text: 'Prompt settings' }),
             h('div', { class: 'toggles' },
               h('label', { class: 'slider' }, 'Chunks', kSlider, kOut),
-              toggle('numbered', 'Number the sources, for citations'),
-              toggle('allowUnknown', 'Allow \u201cI don\u2019t know\u201d'))),
+              toggle('numbered', 'Number the sources, so the AI can point to them'),
+              toggle('allowUnknown', 'Let the AI say \u201cI don\u2019t know\u201d'))),
           h('div', { class: 'row build' }, buildBtn)),
         h('div', { class: 'prompt-doc', 'aria-live': 'polite' },
           h('div', { class: 'blk' }, h('p', { class: 'blk-name', text: 'Rules (system)' }), sysBody),
@@ -1527,14 +1527,14 @@
           h('div', { class: 'blk' }, h('p', { class: 'blk-name', text: 'Question' }), qBody))),
       h('div', { class: 'panel' }, h('h2', { text: 'Prompt size' }), tokens),
       h('details', { class: 'more' }, h('summary', { text: 'See the exact text sent to the model' }), exact),
-      why('This is the \u201caugmented\u201d in RAG.', 'The model only reads what you put in the prompt. Good chunks and clear rules keep it grounded.'));
+      why('This is the \u201caugmented\u201d in RAG.', 'Augment means \u201cadd to\u201d. We add the best chunks to the question, so the model can read them before it answers.'));
   }
 
   /** Reminds a learner without a key that a real model can answer. Connecting one redraws the level without it. */
   function keyReminder() {
     if (hasKey()) return null;
     return h('div', { class: 'key-reminder' },
-      h('p', null, h('strong', { text: 'Want a real AI answer? ' }), 'Add your key. Without one, you get a sentence from the handbook.'),
+      h('p', null, h('strong', { text: 'Want a real AI answer? ' }), 'Add your key. Without a key, you only see a sentence from the handbook.'),
       h('button', { class: 'btn', type: 'button', onclick: () => $('keyBtn').click() }, icon('key'), 'Add your key'));
   }
 
@@ -1583,7 +1583,7 @@
     }
 
     return [
-      h('p', { class: 'lead', text: 'The model answers from the chunks and cites its sources.' }),
+      h('p', { class: 'lead', text: 'The AI model reads the chunks and writes the answer. It also shows which chunk each fact came from.' }),
       keyReminder(),
       h('div', { class: 'panel' },
         h('div', { class: 'stack' },
@@ -1633,7 +1633,7 @@
     const card = h('div', { class: 'machine' },
       h('p', { class: 'who', text: `${ans.offline ? 'Offline answer' : byok.model}, with ${docName}` }),
       say,
-      ans.offline ? h('p', { class: 'note', text: 'No key, so this is the best matching sentence. Add a key for a real answer.' }) : null);
+      ans.offline ? h('p', { class: 'note', text: 'You have no key, so this is the best matching sentence. Add a key to get a real AI answer.' }) : null);
 
     const compareSlot = h('div');
     let compareBtn = null;
@@ -1657,8 +1657,8 @@
       compareBtn ? h('div', { class: 'row' }, compareBtn) : null,
       h('div', { class: 'panel' }, h('h2', { text: 'Sources the model was given' }), sources),
       trick
-        ? why('That was the trick question.', 'The handbook has no manager\u2019s number. A grounded system says so instead of inventing one.')
-        : why('Grounded means checkable.', 'Every fact should trace to a source. If it doesn\u2019t, you may have caught a hallucination.'));
+        ? why('That was the trick question.', 'The manager\u2019s number is not in the handbook. A good RAG system says \u201cI don\u2019t know\u201d and doesn\u2019t make one up.')
+        : why('Can you check the answer?', 'Every fact should come from a source. This is called a grounded answer. If a fact has no source, the AI may have made it up. That is called a hallucination.'));
   }
 
   // ---------- Level 7: your own document ----------
@@ -1788,11 +1788,11 @@
         h('div', { class: 'stack' },
           text,
           h('div', { class: 'row' }, fileBtn, file, sampleBtn, fileStatus),
-          h('p', { class: 'hint', text: `${D.LIMITS_TEXT} Read in your browser. With a key on, its text goes to that service.` }),
+          h('p', { class: 'hint', text: `${D.LIMITS_TEXT} Your file is read in your browser. If you add a key, its text is sent to that AI service.` }),
           picker, sizeRow));
 
     return [
-      h('p', { class: 'lead', text: 'Bring any PDF or text and run every step on it.' }),
+      h('p', { class: 'lead', text: 'Add your own PDF or text. All the RAG steps will run on it.' }),
       docPanel,
       h('div', { class: 'panel' },
         h('div', { class: 'stack' },
@@ -1818,15 +1818,15 @@
         step('Chunk', `The text was cut into ${num(chunks.length)} piece${chunks.length === 1 ? '' : 's'}. This is the first one:`,
           h('blockquote', { text: preview(chunks[0].text) })),
         step('Embed', isLocal
-          ? `Each piece became a list of ${num(index.vectors[0].length)} numbers: one for each different word in your document, skipping common ones like \u201cthe\u201d.`
-          : `Each piece became a list of ${num(index.vectors[0].length)} numbers that captures its meaning.`),
-        step('Retrieve', `Your question became numbers too, and was compared with every piece. The closest ${top.length === 1 ? 'one was' : `${top.length} were`} kept. A higher score is a closer match:`,
+          ? `Each piece became a list of ${num(index.vectors[0].length)} numbers: one for each different word in your document. Common words like \u201cthe\u201d are skipped.`
+          : `Each piece became a list of ${num(index.vectors[0].length)} numbers that shows its meaning.`),
+        step('Retrieve', `Your question also became numbers, and we compared it with every piece. The closest ${top.length === 1 ? 'one was' : `${top.length} were`} kept. A higher score means a closer match:`,
           h('ul', null, top.map((r) => h('li', null, h('b', { text: r.score.toFixed(2) }), ` ${preview(r.text)}`)))),
-        step('Augment', `The rules, those pieces and your question were joined into one prompt: about ${num(promptTokens)} tokens. The whole document is about ${num(RAG.estimateTokens(doc))}.`,
+        step('Augment', `We put the rules, those pieces and your question into one prompt: about ${num(promptTokens)} tokens. The whole document is about ${num(RAG.estimateTokens(doc))}.`,
           h('details', { class: 'more' }, h('summary', { text: 'See the exact prompt' }),
             h('pre', { class: 'exact-prompt', text: `${ans.prompt.system}\n\n${ans.prompt.user}` }))),
         step('Generate', ans.offline
-          ? 'No model is connected, so the lab picked the best matching sentence from those pieces.'
+          ? 'No AI model is connected, so we picked the best matching sentence from those pieces.'
           : `${byok.model} read that prompt and wrote the answer. It never saw the rest of your document.`)));
   }
 
@@ -1834,11 +1834,11 @@
     return h('div', { class: 'finale' },
       h('h2', { text: 'You built RAG.' }),
       h('ol', null,
-        h('li', { text: 'Chunk: cut the document into pieces that each hold one idea.' }),
-        h('li', { text: 'Embed: turn each piece into a vector.' }),
+        h('li', { text: 'Chunk: cut the document into small pieces, each with one idea.' }),
+        h('li', { text: 'Embed: turn each piece into numbers (a vector).' }),
         h('li', { text: 'Retrieve: find the pieces closest to the question.' }),
-        h('li', { text: 'Augment and generate: hand those pieces to the model and ask for a cited answer.' })),
-      h('p', { class: 'next', text: 'Next: test your answers against a set of known questions.' }),
+        h('li', { text: 'Augment and generate: give those pieces to the AI model and ask for an answer with sources.' })),
+      h('p', { class: 'next', text: 'Next step for real projects: test your system with questions whose answers you already know.' }),
       supportLink());
   }
 
@@ -1893,14 +1893,14 @@
       if (custom) {
         $('serviceNote').textContent = service
           ? service.note || ''
-          : 'Works with any service that speaks the OpenAI API format. The address often ends in /v1.';
+          : 'Works with any service that uses the OpenAI API format. The address often ends in /v1.';
         $('serviceNote').hidden = !$('serviceNote').textContent;
-        $('embedNote').textContent = 'Not every service offers embedding models. Without one, search uses word-count vectors in your browser.';
+        $('embedNote').textContent = 'Some services have no embedding models. Then search counts words in your browser.';
         return;
       }
       $('embedNote').textContent = p.embedModel
-        ? `Search will use ${p.name} embeddings (${p.embedModel}). Answers come from the model you pick.`
-        : `${p.name} has no embeddings API, so search keeps using word-count vectors in your browser. Answers come from the model you pick.`;
+        ? `Search will use ${p.name} embeddings (${p.embedModel}). The model you pick writes the answers.`
+        : `${p.name} has no embeddings API, so search counts words in your browser. The model you pick writes the answers.`;
     }
 
     function updateSaveButton() {

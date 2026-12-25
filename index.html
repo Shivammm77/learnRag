@@ -62,7 +62,7 @@
         <h2 id="keyTitle">Use your own API key</h2>
         <button class="icon-btn" type="button" id="closeKeyBtn" aria-label="Close"><svg><use href="#i-close"/></svg></button>
       </div>
-      <p class="muted">Your key goes straight from this browser to the service. Use one with a spending limit.</p>
+      <p class="muted">Your key goes from this browser straight to the AI service. We never see it. Set a spending limit on your key to be safe.</p>
 
       <fieldset class="seg" id="providerSeg">
         <legend>Provider</legend>
@@ -107,7 +107,7 @@
         <datalist id="modelOptions"></datalist>
         <label class="field">
           <span>Embedding model for search (optional)</span>
-          <input id="embedInput" type="text" list="embedOptions" autocomplete="off" spellcheck="false" placeholder="Leave empty to use word counts">
+          <input id="embedInput" type="text" list="embedOptions" autocomplete="off" spellcheck="false" placeholder="Leave empty to count words">
         </label>
         <datalist id="embedOptions"></datalist>
       </div>
@@ -115,7 +115,7 @@
 
       <label class="check">
         <input type="checkbox" id="rememberKey">
-        <span>Remember on this device. Leave off to forget the key when you close the tab.</span>
+        <span>Remember my key on this device. If this is off, the key is deleted when you close the tab.</span>
       </label>
 
       <div class="dialog-foot">
