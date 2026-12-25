@@ -85,6 +85,7 @@ svg { width: 1em; height: 1em; flex: none; }
 .layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: calc(100vh - 62px); }
 main { padding: 40px 48px 80px; max-width: 980px; width: 100%; }
 main:focus { outline: none; }
+.stack, .plane, .blk { scroll-margin-top: 80px; } /* clear the sticky top bar */
 
 /* ---------- Level map (the game board) ---------- */
 .map { border-right: 1px solid var(--mist); padding: 32px 20px; position: sticky; top: 62px; align-self: start; height: calc(100vh - 62px); overflow-y: auto; }

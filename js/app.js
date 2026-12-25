@@ -430,6 +430,18 @@
   function keyNote(text) {
     return h('span', { class: 'uses-key', text: text || (hasKey() ? usesLabel() : 'offline') });
   }
+  /**
+   * On small screens a result can land outside the visible part, so a tap seems to do nothing.
+   * Scrolls it to just under the top bar, unless it already starts in the upper part of the screen.
+   */
+  function showResult(el) {
+    if (!smallScreen.matches) return;
+    if (document.activeElement.matches('input, textarea')) document.activeElement.blur(); // closes the phone keyboard
+    const { top } = el.getBoundingClientRect();
+    if (top >= $('topbar').offsetHeight && top < window.innerHeight * 0.4) return;
+    el.scrollIntoView({ block: 'start', behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+  }
+
   // ---------- "What went wrong" popup ----------
   let helpEl = null;
   function hideHelp() {
@@ -633,6 +645,7 @@
       out.replaceChildren(askedLine(asked.q), card, handbookPanel(asked),
         why('The model never read this handbook.',
           'So it guesses or gives up. RAG finds the right part and hands it over with the question.'));
+      showResult(out);
       session.closedAsked++;
       count('asked');
       complete(0);
@@ -768,8 +781,9 @@
   window.addEventListener('resize', () => document.querySelectorAll('.method-tip').forEach((t) => { t.hidden = true; }));
 
   /**
-   * Methods as pills. Hover or keyboard focus shows a short summary; on touch
-   * screens a tap does. `moreMethods` are explained but not run here.
+   * Methods as pills. Hover or keyboard focus shows a short summary. Picking one
+   * never opens it, so on touch screens the card can't cover the result. `moreMethods` are only
+   * explained, not run, so clicking or tapping those does show it.
    */
   function methodPicker({ name, legend, methods = [], moreMethods = [], moreLabel = 'Also asked in interviews:', selected, onPick }) {
     const tip = h('div', { class: 'method-tip', role: 'tooltip', id: `${name}-tip`, hidden: true });
@@ -793,8 +807,8 @@
       el.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) show(el, m); });
       el.addEventListener('focusout', hideSoon);
       el.addEventListener('click', (e) => {
-        if (!m.mode || !canHover.matches) show(el, m);
-        else if (e.detail > 0) hide(); // picked with a mouse: uncover the result
+        if (!m.mode) show(el, m);
+        else if (e.detail > 0 || !canHover.matches) hide(); // picked by pointer: uncover the result
       });
       return el;
     };
@@ -851,6 +865,7 @@
       try { index = await buildIndex(chunks); } catch (err) { holder.replaceChildren(errorBox(err)); return; }
       if (token !== renderToken) return;
       holder.replaceChildren(embedMap(chunks, index));
+      showResult(holder);
     }
 
     const math = vectorLab();
@@ -1089,6 +1104,7 @@
       });
       select(near[0].index);
       nameDot(-1); // keep the question's own label readable
+      showResult(plane);
       const ex = index.source === 'local' ? index.local.explain(q) : null;
       if (ex && !ex.known.length) {
         probeStatus.textContent = `None of these words are in the handbook, so the match is a coin toss. A real embedding model would still place it by meaning.`;
@@ -1192,7 +1208,11 @@
       searchBtn.disabled = false;
       setQuestion(q);
       const found = { ...res, q, guess: session.guess };
-      const reveal = () => { if (token === renderToken) drawResults(found, true); };
+      const reveal = () => {
+        if (token !== renderToken) return;
+        drawResults(found, true);
+        showResult(results);
+      };
       drawKept = null;
       results.replaceChildren();
       if (!explainGuess(found, reveal)) reveal();
@@ -1477,6 +1497,7 @@
           { transform: 'none', opacity: 1 },
         ], { duration: 520, delay: i * 90, easing: EASE_IN_OUT, fill: 'backwards' });
       });
+      showResult(ctxBody.parentElement);
       buildBtn.textContent = 'Rebuild';
       complete(4);
     }
@@ -1546,6 +1567,7 @@
         pills.finish(2);
         setQuestion(q);
         out.replaceChildren(answerBlock(q, ans, top, index));
+        showResult(out);
         session.answers++;
         if (q === C.TRICK_QUESTION) state.stats.trick = true;
         count('answers');
@@ -1743,6 +1765,7 @@
           h('p', { class: 'muted', text: `${chunks.length} chunks, vectors from ${sourceLabel(index.source)}.` }),
           answerBlock(q, ans, top, index, !isHandbook),
           walkthrough({ doc, from, chunks, index, top, ans }));
+        showResult(out);
         if (!state.done[6]) { complete(6); out.append(finale()); }
       } catch (err) {
         if (token !== renderToken) return;
