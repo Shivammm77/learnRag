@@ -5,6 +5,7 @@
   const C = window.CONTENT;
   const P = window.Providers;
   const D = window.Documents;
+  const phone = window.matchMedia('(max-width: 600px)'); // keep in step with styles.css
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const EASE_OUT = 'cubic-bezier(0.23, 1, 0.32, 1)';
   const EASE_IN_OUT = 'cubic-bezier(0.77, 0, 0.175, 1)';
@@ -152,7 +153,7 @@
     return hasKey() && P.embedModelOf(byok) ? byok.provider : 'local';
   }
   function sourceLabel(source) {
-    if (source === 'local') return 'word counts, computed in your browser';
+    if (source === 'local') return 'word counts in your browser';
     return `${providerName()} ${P.embedModelOf(byok)}`;
   }
 
@@ -474,7 +475,7 @@
   const askedLine = (q) => h('p', { class: 'asked' }, h('span', { text: 'You asked' }), h('strong', { text: q }));
 
   /** Shows the carried question at the top of a level, and lets the learner swap it on the spot. */
-  function questionBar(note) {
+  function questionBar() {
     const shown = h('strong', { text: state.lastQuestion });
     const own = h('input', { class: 'input', type: 'text', placeholder: 'Or type your own', 'aria-label': 'Your own question', maxlength: 200 });
     const choices = h('div');
@@ -503,8 +504,12 @@
     }
     return h('div', { class: 'question-bar' },
       h('div', { class: 'row' }, h('p', { class: 'asked' }, h('span', { text: 'Your question' }), shown), toggle),
-      note ? h('p', { class: 'hint', text: note }) : null,
       body);
+  }
+
+  /** On phones some lists are one sideways-scrolling row: start it at the item that matters. */
+  function startRowAt(row, item) {
+    if (item) requestAnimationFrame(() => { row.scrollLeft += item.getBoundingClientRect().left - row.getBoundingClientRect().left - 16; });
   }
 
   function chipGroup(options, current, onPick) {
@@ -519,6 +524,7 @@
         },
       }, opt));
     }
+    startRowAt(wrap, wrap.querySelector('[aria-pressed="true"]'));
     return wrap;
   }
   function machineCard(who, text, note, ghost) {
@@ -531,6 +537,12 @@
     return h('div', null,
       h('div', { class: 'why' }, h('strong', { text: title }), h('p', { text })),
       more ? h('details', { class: 'more' }, h('summary', { text: more[0] }), h('p', { text: more[1] })) : null);
+  }
+
+  /** Interview questions, folded into one row until opened. */
+  function interviewPanel(pairs) {
+    return h('details', { class: 'panel fold' }, h('summary', null, h('h2', { text: `Asked in interviews (${pairs.length})` })),
+      pairs.map(([q, a]) => h('details', { class: 'more' }, h('summary', { text: q }), h('p', { text: a }))));
   }
 
   // ---------- Level 1: closed book ----------
@@ -564,9 +576,9 @@
       return best.score > 0
         ? h('div', { class: 'panel panel-fog' },
           h('h2', { text: 'The closest part of the handbook' }), h('p', { text: `\u201c${sections[best.index].text}\u201d` }),
-          h('p', { class: 'hint', style: 'margin-top:8px', text: 'Found by matching words, so it may not answer your question. Better search comes in the next levels.' }))
+          h('p', { class: 'hint', style: 'margin-top:8px', text: 'Found by matching words, so it may not be the answer.' }))
         : h('div', { class: 'panel panel-fog' },
-          h('h2', { text: 'No match in the handbook' }), h('p', { text: 'No section shares a key word with your question. It may not be covered, or it may use other words.' }));
+          h('h2', { text: 'No match in the handbook' }), h('p', { text: 'No section shares a key word with your question.' }));
     }
 
     async function ask() {
@@ -598,14 +610,14 @@
       askBtn.disabled = false;
       out.replaceChildren(askedLine(asked.q), card, handbookPanel(asked),
         why('The model never read this handbook.',
-          'So it guesses, or gives up. Neither helps your team. RAG fixes this: find the right part of the document, then hand it to the model with the question.'));
+          'So it guesses or gives up. RAG finds the right part and hands it over with the question.'));
       session.closedAsked++;
       count('asked');
       complete(0);
     }
 
     return [
-      h('p', { class: 'lead', text: 'A language model only knows what it read in training. Your caf\u00e9\u2019s staff handbook was never part of that. Pick a question and see what happens. It stays with you through the next levels, and you can change it any time.' }),
+      h('p', { class: 'lead', text: 'A model only knows its training data. Ask it about a caf\u00e9 handbook it never read.' }),
       h('div', { class: 'panel' },
         h('h2', { text: 'Ask about Kettle & Kite' }),
         h('div', { class: 'stack' },
@@ -694,28 +706,29 @@
       const avg = Math.round(chunks.reduce((s, c) => s + c.words, 0) / chunks.length);
       stats.replaceChildren(
         h('div', null, h('b', { text: chunks.length }), 'chunks'),
-        h('div', null, h('b', { text: avg }), 'words each, on average'));
+        h('div', null, h('b', { text: avg }), 'words each'));
 
       const ok = cov.whole >= 0;
       verdict.className = `verdict${ok ? ' ok' : ''}`;
       verdict.replaceChildren(
         h('span', { class: 'pill', text: ok ? 'In one piece' : `Split across ${cov.touching.length} chunks` }),
         ok ? `The E4 fix sits whole in chunk ${cov.whole + 1}.`
-          : 'Search could find half the fix and miss the rest. Change the settings, or try another method.');
+          : 'Search could miss half the fix.');
 
       grid.replaceChildren(...chunks.map((c, i) => chunkCard(c, chunks[i - 1], cov)));
+      startRowAt(grid, grid.querySelector('.target'));
       if (ok) complete(1);
     }
 
     update();
     onQuestionChange = () => {}; // the chunks don't depend on the question
     const bigNote = why('Chunk size is a trade-off.',
-      'Too small, and one instruction gets cut in half. Too big, and each chunk mixes several topics, which blurs the search and fills the prompt with noise.',
-      ['What does overlap do?', 'Overlap repeats the last few words of one chunk at the start of the next one. A sentence that falls on a border then appears whole in at least one chunk.']);
+      'Too small cuts an idea in half. Too big mixes topics and adds noise.',
+      ['What does overlap do?', 'Each chunk repeats the last few words of the one before, so a short sentence on the border can stay whole.']);
 
     return [
-      questionBar('Search can only find a full answer if the cuts keep it in one piece.'),
-      h('p', { class: 'lead', text: 'Search works on pieces, not whole documents. So first we cut the handbook into chunks. Point at a method to see how it works, then pick one. The underlined text is the E4 fix: keep it in one piece.' }),
+      questionBar(),
+      h('p', { class: 'lead', text: 'Search works on pieces called chunks. Pick a method that keeps the underlined E4 fix in one piece.' }),
       h('div', { class: 'panel' },
         h('div', { class: 'stack' },
           picker, sliders, h('div', { class: 'row', style: 'justify-content: space-between' }, stats), verdict)),
@@ -802,7 +815,7 @@
   function levelEmbed() {
     const chunks = handbookChunks();
     const holder = h('div', { class: 'stack' });
-    const startBtn = h('button', { class: 'btn btn-ink', type: 'button', onclick: start }, 'Turn chunks into vectors', keyNote(embedSource() === 'local' ? 'in your browser' : usesLabel()));
+    const startBtn = h('button', { class: 'btn btn-ink', type: 'button', onclick: start }, 'Turn chunks into vectors', keyNote(embedSource() === 'local' ? 'in browser' : usesLabel()));
     holder.append(h('div', { class: 'row' }, startBtn));
 
     async function start() {
@@ -819,23 +832,21 @@
     onQuestionChange = math.setQuestion;
 
     return [
-      questionBar('It becomes a vector too. Turn the chunks into vectors, then drop your question on the map.'),
-      h('p', { class: 'lead', text: 'To search by meaning, every chunk becomes a list of numbers called a vector. Text about similar things gets similar numbers, so it lands close together. This step is called embedding.' }),
-      h('p', null, h('span', { class: 'src-badge' }, `Vectors from: ${sourceLabel(embedSource())}`)),
+      questionBar(),
+      h('p', { class: 'lead', text: 'Embedding turns text into numbers, called a vector. Similar texts land close together.' }),
+      h('p', null, h('span', { class: 'src-badge' }, `Vectors: ${sourceLabel(embedSource())}`)),
       holder,
       math.el,
-      h('div', { class: 'panel' },
-        h('h2', { text: 'Where embedding happens in RAG' }),
+      h('details', { class: 'panel fold', open: !phone.matches },
+        h('summary', null, h('h2', { text: 'Where embedding happens' })),
         h('ol', { class: 'recap' },
-          h('li', null, h('strong', { text: 'Before any question' }), h('p', { text: 'Every chunk goes through the embedding model once. The vectors are stored, usually in a vector database, next to the chunk text.' })),
-          h('li', null, h('strong', { text: 'When a question arrives' }), h('p', { text: 'The question goes through the same model. Search finds the stored vectors closest to it.' })),
-          h('li', null, h('strong', { text: 'Then the numbers are dropped' }), h('p', { text: 'The language model gets the text of the best chunks. It never sees the vectors.' }))),
+          h('li', null, h('strong', { text: 'Before any question' }), h('p', { text: 'Every chunk is embedded once and stored, usually in a vector database.' })),
+          h('li', null, h('strong', { text: 'When a question arrives' }), h('p', { text: 'The same model embeds it, and search finds the closest vectors.' })),
+          h('li', null, h('strong', { text: 'Then the numbers are dropped' }), h('p', { text: 'The language model reads the chunk text, never the vectors.' }))),
         h('details', { class: 'more' }, h('summary', { text: 'What happens inside an embedding model?' }),
-          h('p', { text: 'Text is split into tokens. Each token gets a starting vector. Transformer layers mix in the words around it. The token vectors are pooled into one, often by averaging. Finally it is usually scaled to length 1.' }),
-          h('p', { text: 'Training shows the model pairs that belong together and pairs that don\u2019t. It pulls the first kind closer and pushes the second apart. That is called contrastive learning.' }))),
-      h('div', { class: 'panel' },
-        h('h2', { text: 'Asked in interviews' }),
-        C.EMBED_QA.map(([q, a]) => h('details', { class: 'more' }, h('summary', { text: q }), h('p', { text: a })))),
+          h('p', { text: 'Tokens become vectors, transformer layers mix in the words around them, and pooling (often an average) makes one vector.' }),
+          h('p', { text: 'Contrastive learning trains it: matching pairs are pulled closer, others pushed apart.' }))),
+      interviewPanel(C.EMBED_QA),
     ];
   }
 
@@ -903,7 +914,7 @@
       el: h('div', { class: 'panel' },
         h('div', { class: 'panel-head' }, h('h2', { text: 'The math, with real numbers' }), toggle),
         h('div', { class: 'stack' },
-          h('p', { class: 'muted', text: 'Pick a way to embed, change either text, and watch every number.' }),
+          h('p', { class: 'muted', text: 'Change a text, watch the numbers.' }),
           body)),
     };
   }
@@ -998,7 +1009,7 @@
         class: 'pt', type: 'button', style: `left:${x}%;top:${y}%`,
         'aria-label': `Chunk ${i + 1}: ${chunks[i].label}`, 'aria-pressed': 'false',
         onclick: () => select(i),
-      }, showLabels ? h('span', { class: `pt-label${x > 68 ? ' left' : ''}`, text: chunks[i].label }) : null);
+      }, showLabels ? h('span', { class: `pt-label${x > 50 ? ' left' : ''}`, text: chunks[i].label }) : null);
       plane.append(pt);
       return pt;
     });
@@ -1037,7 +1048,7 @@
       const [x, y] = norm(pca.project(qv), true);
       const near = RAG.rank(qv, index.vectors).slice(0, 3);
       if (qpt) qpt.remove();
-      qpt = h('div', { class: 'qpt', style: `left:${x}%;top:${y}%` }, h('span', { text: q }));
+      qpt = h('div', { class: `qpt${x > 50 ? ' left' : ''}`, style: `left:${x}%;top:${y}%` }, h('span', { text: q }));
       plane.append(qpt);
       animate(qpt, [{ transform: 'scale(0.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: EASE_OUT });
       while (links.firstChild) links.firstChild.remove();
@@ -1053,7 +1064,7 @@
       select(near[0].index);
       const ex = index.source === 'local' ? index.local.explain(q) : null;
       if (ex && !ex.known.length) {
-        probeStatus.textContent = `None of these words appear in the handbook, so this word-count vector is empty and the closest chunks are a coin toss. A real embedding model would still place it by meaning.`;
+        probeStatus.textContent = `None of these words are in the handbook, so the match is a coin toss. A real embedding model would still place it by meaning.`;
       } else {
         probeStatus.textContent = `Closest: ${near.map((r) => `#${r.index + 1} ${chunks[r.index].label}`).join(', ')}.`;
       }
@@ -1069,10 +1080,10 @@
     onQuestionChange = (q) => { updateLevel(q); drawProbes(); probeInput.value = q; drop(q); };
 
     const learn = index.source === 'local'
-      ? why('These vectors count words.', 'One number per word in the handbook. So \u201cshut\u201d and \u201cclose\u201d land far apart. Real embedding models learn meaning from huge amounts of text, so they land together. Connect an embedding model with \u201cAdd your key\u201d to compare.',
-        ['How is a 2D map possible?', 'Each vector has hundreds of numbers. The map keeps the two directions where the chunks differ most (a method called PCA), so distances on screen are only a rough guide.'])
-      : why(`Each chunk is now ${index.vectors[0].length} numbers.`, 'Nobody chose what each number means: the model learned them. Chunks about similar things point in similar directions.',
-        ['How is a 2D map possible?', 'The map keeps the two directions where the chunks differ most (a method called PCA). Distances on screen are a rough guide; search uses all the numbers.']);
+      ? why('These vectors count words.', 'So \u201cshut\u201d and \u201cclose\u201d don\u2019t match. A real embedding model knows they mean the same. Add your key to compare.',
+        ['How is a 2D map possible?', 'PCA keeps the two directions where the chunks differ most, so distances on screen are only a rough guide.'])
+      : why(`Each chunk is now ${index.vectors[0].length} numbers.`, 'The model learned them. Similar chunks point in similar directions.',
+        ['How is a 2D map possible?', 'PCA keeps the two directions where the chunks differ most. Search still uses all the numbers.']);
 
     return h('div', { class: 'stack' },
       index.fallback ? h('div', { class: 'error', role: 'alert' }, h('strong', { text: 'Using word-count vectors instead.' }), index.fallback) : null,
@@ -1113,7 +1124,7 @@
     const qInput = h('input', { class: 'input', type: 'text', value: question, 'aria-label': 'Question', maxlength: 200,
       oninput: () => { question = qInput.value; hideHelp(); } });
     const guessList = h('div', { class: 'guess-list', role: 'group', 'aria-label': 'Your guess' });
-    const searchBtn = h('button', { class: 'btn btn-ink', type: 'button', disabled: true, onclick: run }, 'Lock in guess and search', keyNote(embedSource() === 'local' ? 'in your browser' : undefined));
+    const searchBtn = h('button', { class: 'btn btn-ink', type: 'button', disabled: true, onclick: run }, 'Check my guess', keyNote(embedSource() === 'local' ? 'in browser' : undefined));
     const results = h('div', { class: 'stack', 'aria-live': 'polite' });
 
     chunks.forEach((c, i) => {
@@ -1256,15 +1267,13 @@
           h('h2', { text: 'Step 1: Retrieve' }),
           h('p', { class: 'muted', text: `Every chunk was scored for \u201c${q}\u201d. The best ${candidates.length} are the candidates.` }),
           h('p', { class: 'verdict', style: 'margin:12px 0' }, verdictText),
-          h('div', { class: 'ranked' }, lines),
+          h('div', { class: 'ranked candidates' }, lines),
           h('div', { style: 'margin-top:16px' }, methodPicker({ name: 'retrieveinfo', moreLabel: 'Ways to retrieve:', moreMethods: C.RETRIEVE_INFO }))),
         weak && index.source === 'local'
-          ? why('No shared words, so no match.', 'Word-count search can\u2019t tell that \u201cperk on lunch\u201d means the staff discount. A real embedding model can. Connect one with \u201cAdd your key\u201d and run this again.')
-          : why('Cosine similarity, in one line.', 'It measures the angle between two vectors: 1 means they point the same way, 0 means unrelated. The highest scores win.'),
+          ? why('No shared words, so no match.', 'Word counts can\u2019t tell that \u201cperk on lunch\u201d means the staff discount. A real embedding model can. Add your key to try.')
+          : why('Cosine similarity, in one line.', '1 means the vectors point the same way, 0 means unrelated. The highest scores win.'),
         rerankPanels(r),
-        h('div', { class: 'panel' },
-          h('h2', { text: 'Asked in interviews' }),
-          C.RETRIEVE_QA.map(([question_, answer]) => h('details', { class: 'more' }, h('summary', { text: question_ }), h('p', { text: answer })))));
+        interviewPanel(C.RETRIEVE_QA));
     }
 
     /** Steps 2 and 3: choose a reranker, see what moved, and keep the top k. */
@@ -1346,18 +1355,18 @@
         h('div', { class: 'panel' },
           h('h2', { text: 'Step 2: Rerank' }),
           h('div', { class: 'stack' },
-            h('p', { class: 'muted', text: 'Search is fast but rough. A reranker takes a second look at the candidates and reorders them.' }),
+            h('p', { class: 'muted', text: 'Search is fast but rough. A reranker takes a second look.' }),
             picker, lambdaRow, explain)),
         h('div', { class: 'panel' },
           h('h2', { text: 'Step 3: Keep the top k' }),
           h('div', { class: 'stack' },
-            h('p', { class: 'muted', text: 'Only these chunks reach the model. Too few and you miss the answer. Too many adds noise and cost.' }),
+            h('p', { class: 'muted', text: 'Too few can miss the answer. Too many adds noise and cost.' }),
             h('label', { class: 'slider' }, 'Keep top', kSlider, kOut), list)),
       ];
     }
 
     return [
-      h('p', { class: 'lead', text: 'The question becomes a vector too. Search scores every chunk by how close it is to the question, then keeps the top few. Guess first, then check. After that you\u2019ll rerank the results and choose how many to keep.' }),
+      h('p', { class: 'lead', text: 'Search scores every chunk against your question. Guess the best one first, then check.' }),
       h('div', { class: 'panel' },
         h('h2', { text: 'The question' }),
         h('div', { class: 'stack' },
@@ -1383,8 +1392,8 @@
     }).catch((err) => { if (token === renderToken) holder.replaceChildren(errorBox(err)); });
 
     return [
-      questionBar('It goes at the end of the prompt, after the rules and the chunks.'),
-      h('p', { class: 'lead', text: 'Now we give the model its reading. The prompt has three parts: the rules, the chunks we found, and the question.' }),
+      questionBar(),
+      h('p', { class: 'lead', text: 'The prompt has three parts: the rules, the best chunks and your question.' }),
       holder,
     ];
   }
@@ -1414,7 +1423,7 @@
       tokens.replaceChildren(
         tokRow('This prompt', used, max),
         tokRow('Whole handbook', whole, max),
-        h('p', { class: 'muted', text: 'A 300-page manual is about 200,000 tokens. Sending all of it with every question is slow and expensive. The top chunks stay about this size however big the document gets.' }));
+        h('p', { class: 'muted', text: 'A 300-page manual is about 200,000 tokens. The top chunks stay about this size.' }));
       exact.textContent = `SYSTEM\n${prompt.system}\n\nUSER\n${prompt.user}`;
     }
     function tokRow(name, n, max) {
@@ -1452,22 +1461,22 @@
     draw();
     return h('div', { class: 'stack' },
       h('div', { class: 'grid-2' },
-        h('div', { class: 'stack' },
+        h('div', { class: 'stack prompt-setup' },
           srcWrap,
           h('div', { class: 'panel' },
             h('h2', { text: 'Prompt settings' }),
             h('div', { class: 'toggles' },
               h('label', { class: 'slider' }, 'Chunks', kSlider, kOut),
-              toggle('numbered', 'Number the sources so the model can cite them'),
-              toggle('allowUnknown', 'Tell the model to say \u201cI don\u2019t know\u201d when the answer isn\u2019t there'))),
-          h('div', { class: 'row' }, buildBtn)),
+              toggle('numbered', 'Number the sources, for citations'),
+              toggle('allowUnknown', 'Allow \u201cI don\u2019t know\u201d'))),
+          h('div', { class: 'row build' }, buildBtn)),
         h('div', { class: 'prompt-doc', 'aria-live': 'polite' },
           h('div', { class: 'blk' }, h('p', { class: 'blk-name', text: 'Rules (system)' }), sysBody),
           h('div', { class: 'blk' }, h('p', { class: 'blk-name', text: 'Context (retrieved chunks)' }), ctxBody),
           h('div', { class: 'blk' }, h('p', { class: 'blk-name', text: 'Question' }), qBody))),
       h('div', { class: 'panel' }, h('h2', { text: 'Prompt size' }), tokens),
       h('details', { class: 'more' }, h('summary', { text: 'See the exact text sent to the model' }), exact),
-      why('This is the \u201caugmented\u201d in RAG.', 'The model doesn\u2019t search or remember anything. It reads what you put in the prompt. Good retrieval plus clear rules is what keeps answers grounded.'));
+      why('This is the \u201caugmented\u201d in RAG.', 'The model only reads what you put in the prompt. Good chunks and clear rules keep it grounded.'));
   }
 
   // ---------- Level 6: generate ----------
@@ -1514,7 +1523,7 @@
     }
 
     return [
-      h('p', { class: 'lead', text: 'The last step. The model writes an answer from the chunks it was handed, and points to where each fact came from. One of these questions is a trick.' }),
+      h('p', { class: 'lead', text: 'The model answers from the chunks and cites its sources.' }),
       h('div', { class: 'panel' },
         h('div', { class: 'stack' },
           chipGroup(withCarried(C.ANSWER_QUESTIONS), question, (q) => { question = q; qInput.value = q; }),
@@ -1542,7 +1551,7 @@
   /** ownDocument: the text came from the user, so the wording must not assume the handbook. */
   function answerBlock(question, ans, top, index, ownDocument = false) {
     const docName = ownDocument ? 'your document' : 'the handbook';
-    const sources = h('div', { class: 'sources' }, top.map((r, i) => h('div', { class: 'source', 'data-n': String(i + 1) },
+    const sources = h('div', { class: 'sources' }, top.map((r, i) => h('div', { class: 'source', 'data-n': String(i + 1), onclick: (e) => e.currentTarget.classList.toggle('lit') }, // on phones this shows the full text
       h('b', { text: `[${i + 1}]` }), r.text)));
     const say = h('p', { class: 'say' });
     // Turn "[2]" in the answer into buttons that light up the matching source.
@@ -1563,7 +1572,7 @@
     const card = h('div', { class: 'machine' },
       h('p', { class: 'who', text: `${ans.offline ? 'Offline answer' : byok.model}, with ${docName}` }),
       say,
-      ans.offline ? h('p', { class: 'note', text: 'No key, so the lab quotes the best matching sentence. Add a key and a real model writes the answer.' }) : null);
+      ans.offline ? h('p', { class: 'note', text: 'No key, so this is the best matching sentence. Add a key for a real answer.' }) : null);
 
     const compareSlot = h('div');
     let compareBtn = null;
@@ -1587,8 +1596,8 @@
       compareBtn ? h('div', { class: 'row' }, compareBtn) : null,
       h('div', { class: 'panel' }, h('h2', { text: 'Sources the model was given' }), sources),
       trick
-        ? why('That was the trick question.', 'The handbook has no manager\u2019s number. A grounded system should say it doesn\u2019t know instead of inventing one. That\u2019s the rule you switched on in level 5.')
-        : why('Grounded means checkable.', 'Every fact should trace back to a source. If an answer cites nothing, or cites a chunk that doesn\u2019t say it, that\u2019s a hallucination you can catch.'));
+        ? why('That was the trick question.', 'The handbook has no manager\u2019s number. A grounded system says so instead of inventing one.')
+        : why('Grounded means checkable.', 'Every fact should trace to a source. If it doesn\u2019t, you may have caught a hallucination.'));
   }
 
   // ---------- Level 7: your own document ----------
@@ -1659,7 +1668,7 @@
       sizeRow.hidden = !chunkMethod(mode).controls.includes('size');
     }
 
-    const qInput = h('input', { class: 'input', type: 'text', placeholder: 'Ask something your document answers', 'aria-label': 'Question', maxlength: 300 });
+    const qInput = h('input', { class: 'input', type: 'text', placeholder: 'Ask about your document', 'aria-label': 'Question', maxlength: 300 });
     const pills = pipelinePills(['Chunk', 'Embed', 'Retrieve', 'Generate']);
     const out = h('div', { class: 'stack', 'aria-live': 'polite' });
     const goBtn = h('button', { class: 'btn btn-ink', type: 'submit' }, 'Run the pipeline', keyNote());
@@ -1717,11 +1726,11 @@
         h('div', { class: 'stack' },
           text,
           h('div', { class: 'row' }, fileBtn, file, sampleBtn, fileStatus),
-          h('p', { class: 'hint', text: `${D.LIMITS_TEXT} The file is read in your browser. With a key on, its text goes to that service.` }),
+          h('p', { class: 'hint', text: `${D.LIMITS_TEXT} Read in your browser. With a key on, its text goes to that service.` }),
           picker, sizeRow));
 
     return [
-      h('p', { class: 'lead', text: 'Bring any PDF or text you like. Everything you practised runs on it in one go.' }),
+      h('p', { class: 'lead', text: 'Bring any PDF or text and run every step on it.' }),
       docPanel,
       h('div', { class: 'panel' },
         h('div', { class: 'stack' },
@@ -1767,7 +1776,7 @@
         h('li', { text: 'Embed: turn each piece into a vector.' }),
         h('li', { text: 'Retrieve: find the pieces closest to the question.' }),
         h('li', { text: 'Augment and generate: hand those pieces to the model and ask for a cited answer.' })),
-      h('p', { class: 'next', text: 'Where real systems go next: hybrid search (word matching plus vectors), reranking the top results, and testing answers against a set of known questions.' }),
+      h('p', { class: 'next', text: 'Next: test your answers against a set of known questions.' }),
       supportLink());
   }
 
@@ -2022,8 +2031,12 @@
     // The same buttons live in the navbar on wide screens and in the menu on small ones.
     const place = () => {
       setMenu(false);
-      if (smallScreen.matches) $('menuActions').append($('keyBtn'), $('navLinks'));
-      else $('topbar').append($('navLinks'), $('keyBtn'));
+      if (smallScreen.matches) {
+        $('menuCloseBtn').before($('navLinks'));
+        $('menuActions').append($('keyBtn'));
+      } else {
+        $('topbar').append($('navLinks'), $('keyBtn'));
+      }
     };
     place();
     smallScreen.addEventListener('change', place);
